@@ -9,6 +9,13 @@ import cornellGrading
 
 
 def getArgs():
+    """Parse command-line arguments for the due-date setup script
+
+    Returns:
+        argparse.Namespace:
+            Parsed arguments: courseNum, assignmentNum, csvFileName, force.
+
+    """
     parser = argparse.ArgumentParser(
         description="Set up complex due dates based on CSV file"
     )
@@ -97,6 +104,17 @@ def getAssignment(c, args):
 
 
 def main():
+    """Set per-section due/availability date overrides on a Canvas assignment
+
+    Reads a CSV file with columns ``section``, ``due_date``, ``due_time`` and,
+    optionally, ``from_date``/``from_time`` and ``until_date``/``until_time``.
+    Creates one assignment override per row. With ``--force``, deletes existing
+    overrides first.
+
+    Returns:
+        None
+
+    """
 
     c = cornellGrading.cornellGrading()
     args = getArgs()

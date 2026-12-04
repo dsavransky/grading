@@ -11,7 +11,18 @@ import numpy as np  # python scientific computing package
 
 
 def convlatex(texstr):
-    # Convert input latex string to Canvas's img html
+    """Convert a LaTeX string to a Canvas equation image HTML tag
+
+    Args:
+        texstr (str or re.Match):
+            LaTeX source, or a regex match whose first group is the LaTeX source.
+
+    Returns:
+        str:
+            HTML ``<img>`` tag pointing to Canvas's equation image service, with
+            the LaTeX double URL-encoded (Canvas double-decodes).
+
+    """
 
     if isinstance(texstr, re.Match):
         texstr = texstr.groups()[0]
@@ -27,12 +38,35 @@ def convlatex(texstr):
 
 
 def convall(text):
+    """Replace $...$ and $$...$$ LaTeX snippets with Canvas equation images
+
+    Args:
+        text (str):
+            Text possibly containing dollar-delimited LaTeX.
+
+    Returns:
+        str:
+            Text with each LaTeX snippet replaced by the output of
+            :py:func:`convlatex`.
+
+    """
     p = re.compile(r"\${1,2}(.*?)\${1,2}")
 
     return p.sub(convlatex, text)
 
 
 def main():
+    """Upload a tab-delimited multiple-choice question bank to a Canvas quiz
+
+    Interactively selects a course and an input file (Blackboard MC format:
+    ``MC``, question, then repeating answer/``correct``|``incorrect``/feedback
+    triplets). Creates a placeholder quiz named "dummy quiz" and adds each row as
+    a multiple-choice question.
+
+    Returns:
+        None
+
+    """
 
     c = cornellGrading()
 

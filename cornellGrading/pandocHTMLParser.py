@@ -29,8 +29,8 @@ class pandocHTMLParser(HTMLParser):
         self.inSpan = False  # toggle for inside span
         self.imagesUploaded = []  # storage for images uploaded
         self.figcaptions = []  # storage for uploaded image captions
-        self.figCounter = 1   # increment on figure captions
-        self.figLabels = {}    # storage for figure label replacement
+        self.figCounter = 1  # increment on figure captions
+        self.figLabels = {}  # storage for figure label replacement
         self.inStyle = False  # toggle for inisde style
         self.inOL = False  # toggle for inside ordered list
         self.inNestedOL = False  # toggle for inside nested ordered list
@@ -51,6 +51,24 @@ class pandocHTMLParser(HTMLParser):
         self.upfolder = upfolder
 
     def handle_starttag(self, tag, attrs):
+        """Process an opening HTML tag
+
+        Tracks body/list/figcaption/span/style state. For ``img`` tags, converts
+        local (PDF/EPS-derived) images to PNG if needed, uploads them to
+        ``self.upfolder``, and records the original source and Canvas URL in
+        ``self.imagesUploaded``. For equation images, records any ``\\label`` in
+        ``self.eqlabels``.
+
+        Args:
+            tag (str):
+                Tag name (lowercase).
+            attrs (list):
+                List of (name, value) tuples of the tag's attributes.
+
+        Returns:
+            None
+
+        """
         if tag == "body":
             self.inBody = True
 
@@ -128,6 +146,16 @@ class pandocHTMLParser(HTMLParser):
             self.inStyle = True
 
     def handle_endtag(self, tag):
+        """Process a closing HTML tag, resetting the matching state toggles
+
+        Args:
+            tag (str):
+                Tag name (lowercase).
+
+        Returns:
+            None
+
+        """
         if tag == "body":
             self.inBody = False
 
@@ -147,8 +175,22 @@ class pandocHTMLParser(HTMLParser):
             self.inStyle = False
 
     def handle_data(self, data):
+        """Process text content
+
+        Stores figure caption text in ``self.figcaptions`` and figure labels (span
+        text inside captions) in ``self.figLabels``. Parses span class definitions
+        out of ``<style>`` blocks into ``self.spanDefs``.
+
+        Args:
+            data (str):
+                Text content between tags.
+
+        Returns:
+            None
+
+        """
         if self.inFigcaption:
-            if not(self.inSpan):
+            if not (self.inSpan):
                 self.figcaptions.append(data)
             else:
                 self.figLabels[data] = "[Figure {}]".format(self.figCounter)

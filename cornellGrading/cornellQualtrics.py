@@ -154,7 +154,10 @@ class cornellQualtrics:
         """Grab and store all available Qualtrics surveys
 
         Args:
-            None
+            baseUrl (str):
+                URL of the surveys endpoint page to query. Defaults to None (first
+                page of ``/surveys``). Used internally to follow ``nextPage``
+                pagination recursively.
 
         Returns:
             tuple:
@@ -383,7 +386,7 @@ class cornellQualtrics:
         if len(missing) > 0:
             tmp = contacts.loc[contacts["Email"].isin(missing)]
             for jj, row in tmp.iterrows():
-                print(f'Adding {row["Email"]}')
+                print(f"Adding {row['Email']}")
                 self.addListContact(
                     mailingListId, row["First Name"], row["Last Name"], row["Email"]
                 )
@@ -418,9 +421,9 @@ class cornellQualtrics:
 
         response = requests.get(baseUrl, headers=self.headers_tokenOnly)
 
-        assert (
-            response.status_code == 200
-        ), "Could not get contacts for list {}.".format(mailingListId)
+        assert response.status_code == 200, (
+            "Could not get contacts for list {}.".format(mailingListId)
+        )
 
         out = self.expandResponse(response)
 
@@ -582,7 +585,7 @@ class cornellQualtrics:
 
         distributionId = response.json()["result"]["id"]
 
-        baseUrl2 = "https://{0}{3}distributions/{1}/links?" "surveyId={2}".format(
+        baseUrl2 = "https://{0}{3}distributions/{1}/links?surveyId={2}".format(
             self.dataCenter, distributionId, surveyId, self.qualtricsapi
         )
         response2 = requests.get(baseUrl2, headers=self.headers_tokenOnly)
@@ -875,9 +878,9 @@ class cornellQualtrics:
                 requestDownload = requests.request(
                     "GET", durl, headers=self.headers_post, stream=True
                 )
-                assert (
-                    requestDownload.status_code == 200
-                ), f"Download failed for file {fid} on response {rid}."
+                assert requestDownload.status_code == 200, (
+                    f"Download failed for file {fid} on response {rid}."
+                )
 
                 outname = os.path.join(tmpdir, f"{rid}-{fid}-{fname}")
                 with open(outname, "wb") as ff:
@@ -1035,7 +1038,7 @@ class cornellQualtrics:
         Notes:
         """
 
-        baseUrl = "https://{0}{2}surveys/{1}/permissions/" "collaborations".format(
+        baseUrl = "https://{0}{2}surveys/{1}/permissions/collaborations".format(
             self.dataCenter, surveyId, self.qualtricsapi
         )
 
@@ -1402,9 +1405,9 @@ class cornellQualtrics:
         )
 
         response = requests.get(baseUrl, headers=self.headers_tokenOnly)
-        assert (
-            response.status_code == 200
-        ), "Could not get quotas for surveyId: {}".format(surveyId)
+        assert response.status_code == 200, (
+            "Could not get quotas for surveyId: {}".format(surveyId)
+        )
 
         return response.json()["result"]
 
@@ -1425,20 +1428,20 @@ class cornellQualtrics:
         )
 
         response = requests.get(baseUrl, headers=self.headers_tokenOnly)
-        assert (
-            response.status_code == 200
-        ), "Could not get quotas for surveyId: {}".format(surveyId)
+        assert response.status_code == 200, (
+            "Could not get quotas for surveyId: {}".format(surveyId)
+        )
 
         return response.json()["result"]["elements"][0]["Quotas"]
 
     def addSurveyQuotaGroup(self, surveyId, quotaGroupName):
-        """Add quota to existing Survey
+        """Add quota group to existing Survey
 
         Args:
             surveyId (str):
                 Survey ID string as returned by getSurveyId
-            quotaDef (dict):
-                Full question definition dictionary
+            quotaGroupName (str):
+                Name of the new quota group
 
         Returns:
             str:
@@ -1711,10 +1714,35 @@ class cornellQualtrics:
         fromName="A Survey Robot",
         timezone="US/Eastern",
     ):
+        """Schedule reminder distributions for an existing survey distribution
+
+        Args:
+            reminderdates (list):
+                Reminder send times as strings in format "YYYY-MM-DD HH:MM:SS",
+                in the local time zone given by ``timezone``.
+            distributionId (str):
+                ID of the parent distribution to send reminders for.
+            libraryId (str):
+                ID of the library containing the reminder message.
+            remindmsgid (str):
+                ID of the reminder library message (e.g., from
+                :py:meth:`gen_reminder`).
+            subject (str):
+                Base email subject. Each reminder gets " Reminder N" appended.
+            replyTo (str):
+                Reply-to email address. Defaults to no-reply@cornell.edu.
+            fromName (str):
+                Sender display name. Defaults to "A Survey Robot".
+            timezone (str):
+                pytz time zone name of ``reminderdates``. Defaults to US/Eastern.
+
+        Returns:
+            None
+
+        """
 
         # loop through all reminder dates and generate reminders
         for jj, date in enumerate(reminderdates):
-
             # figure out correct UTC tiem to send
             local = pytz.timezone(timezone)
             naive = datetime.strptime(date, "%Y-%m-%d %H:%M:%S")

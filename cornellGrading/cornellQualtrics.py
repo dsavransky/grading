@@ -80,7 +80,7 @@ class cornellQualtrics:
             self.listSurveys()
             print("Connected to Qualtrics.")
 
-        # set directoryId and userId
+        # set directoryId, userId, and libraryId (default personal library)
         self.directoryId = self.getDirectoryId()
         self.whoami()
 
@@ -110,12 +110,22 @@ class cornellQualtrics:
         }
 
     def whoami(self):
-        """Populate userId attribute"""
+        """Populate userId and libraryId attributes
+
+        Returns:
+            None
+
+        Notes:
+            A user's personal (default) library ID is identical to their user ID,
+            so ``self.libraryId`` is set equal to ``self.userId``.
+
+        """
 
         baseUrl = f"https://{self.dataCenter}{self.qualtricsapi}whoami"
         response = requests.get(baseUrl, headers=self.headers_tokenOnly)
 
         self.userId = response.json()["result"]["userId"]
+        self.libraryId = self.userId
 
     def expandResponse(self, response):
         """
@@ -1566,12 +1576,13 @@ class cornellQualtrics:
 
         return response.json()["result"]["id"]
 
-    def getLibraryId(self, libraryName):
+    def getLibraryId(self, libraryName=None):
         """Find qualtrics library id by name
 
         Args:
-            libraryName (str):
-                Library name
+            libraryName (str, optional):
+                Library name. If None (default), return the user's personal
+                library ID (``self.libraryId``).
 
         Returns:
             str:
@@ -1579,6 +1590,9 @@ class cornellQualtrics:
 
 
         """
+        if libraryName is None:
+            return self.libraryId
+
         # get libraryId
         libs = self.listLibraries()["elements"]
         for lib in libs:

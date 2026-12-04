@@ -5,6 +5,7 @@ import zipfile
 import tempfile
 import io
 import os
+import warnings
 from datetime import datetime
 import numpy as np
 import pandas
@@ -771,8 +772,41 @@ class cornellQualtrics:
             list:
                 Dicts containing distributions
 
-        Notes:
+        .. warning::
+            .. deprecated:: 2.28.0
+                Use :py:meth:`cornellGrading.cornellQualtrics.getSurveyDistributions`
+                instead.
 
+        """
+        warnings.warn(
+            "`listDistributions` is deprecated and will be removed in a future "
+            "release. Use `getSurveyDistributions` instead",
+            DeprecationWarning,
+        )
+
+        baseUrl = "https://{0}{1}distributions?surveyId={2}".format(
+            self.dataCenter, self.qualtricsapi, surveyId
+        )
+
+        response = requests.get(baseUrl, headers=self.headers_tokenOnly)
+        assert response.status_code == 200
+
+        return response.json()["result"]["elements"]
+
+    def getSurveyDistributions(self, surveyId):
+        """Get the ids of all distributions associated with a survey
+
+        Args:
+            surveyId (str):
+                Unique id string of survey.  Get either from web interface or via
+                getSurveyId
+
+        Returns:
+            list:
+                Distribution id strings (empty if the survey has no distributions)
+
+        Notes:
+            https://api.qualtrics.com/234bb6b16cf6d-list-distributions
 
         """
 
@@ -783,7 +817,7 @@ class cornellQualtrics:
         response = requests.get(baseUrl, headers=self.headers_tokenOnly)
         assert response.status_code == 200
 
-        return response.json()["result"]["elements"]
+        return [d["id"] for d in self.expandResponse(response)]
 
     def getDistribution(self, surveyId, distributionId):
         """Get a distribution

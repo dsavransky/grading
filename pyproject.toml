@@ -42,6 +42,7 @@ interface = [
 cg-duedates = "cornellGrading.dueDatesFromCSV:main"
 cg-multichoice = "cornellGrading.upload_MC_questions:main"
 uploadPollEvScores = "cornellGrading.uploadPollEvScores:main"
+surveytools = "cornellGrading.survey_tools:main"
 
 [tool.setuptools]
 packages = ["cornellGrading"]

@@ -4,6 +4,7 @@ import argparse
 import csv
 
 from bullet import Bullet
+from canvasapi.exceptions import BadRequest
 
 import cornellGrading
 
@@ -171,9 +172,11 @@ def main():
 
             try:
                 asgn.create_override(assignment_override=overridedef)
-            except:
+            except BadRequest as e:
                 print(
-                    "Request failed: This usually means that the section already has a due date. Consider using the --force flag."
+                    f"Request failed for section {row['section']}: {e}\n"
+                    "This usually means that the section already has a due date. "
+                    "Consider using the --force flag."
                 )
 
 

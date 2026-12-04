@@ -1,4 +1,4 @@
-import csv
+import csv  # noqa: F401
 
 from sys import platform
 

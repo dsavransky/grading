@@ -1645,7 +1645,7 @@ class cornellQualtrics:
 
         return thanksmsgid
 
-    def gen_reminder(self, msgdesc, libraryId, duedate):
+    def gen_reminder(self, msgdesc, libraryId, duedate=None):
         """Create reminder message or return id of existing message
 
         Args:
@@ -1653,12 +1653,17 @@ class cornellQualtrics:
                 Message description.  Should be unique.
             libraryId (str):
                 Library ID
-            duedate (str):
-                String describing the due date
+            duedate (str, optional):
+                String describing the due date. If None (default), the reminder
+                omits the due-date sentence.
 
         Returns:
             str:
                 Message ID
+
+        Notes:
+            If a library message with description ``"{msgdesc} Reminder"`` already
+            exists, its ID is returned as-is, regardless of ``duedate``.
 
         """
 
@@ -1672,13 +1677,19 @@ class cornellQualtrics:
         if remindmsgid is None:
             print(f"Reminder message for {msgdesc} not found. Creating new message")
 
-            remindmsg = (
-                rf"""<p>Please complete your {msgdesc} by {duedate}."""
-                r"""<br /><br /><strong>Follow this link to the Survey: </strong>"""
+            linkmsg = (
+                r"""<strong>Follow this link to the Survey: </strong>"""
                 r"""<br />${l://SurveyLink?d=Take the Survey}</p><p>Or copy and """
                 r"""paste the URL below into your internet browser:<br />"""
                 r"""${l://SurveyURL}</p><p>&nbsp;</p>"""
             )
+            if duedate is None:
+                remindmsg = "<p>" + linkmsg
+            else:
+                remindmsg = (
+                    rf"""<p>Please complete your {msgdesc} by {duedate}."""
+                    r"""<br /><br />""" + linkmsg
+                )
 
             remindmsgid = self.createLibraryMessage(
                 libraryId,

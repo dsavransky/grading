@@ -1,6 +1,58 @@
 [build-system]
-requires = ["setuptools", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "cornellGrading"
+dynamic = ["version"]
+description = "Routines for interacting with Cornell installations of Canvas and Qualtrics"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Dmitry Savransky", email = "ds264@cornell.edu" }]
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "requests",
+    "numpy",
+    "pandas",
+    "keyring",
+    "canvasapi",
+    "pytz",
+]
+
+[project.urls]
+Homepage = "https://github.com/dsavransky/grading"
+
+[project.optional-dependencies]
+latex2html = ["pdf2image", "Pillow"]
+interface = [
+    'console-menu; platform_system=="Windows"',
+    'bullet; platform_system=="Linux" or platform_system=="Darwin"',
+]
+
+[project.scripts]
+cg-duedates = "cornellGrading.dueDatesFromCSV:main"
+cg-multichoice = "cornellGrading.upload_MC_questions:main"
+uploadPollEvScores = "cornellGrading.uploadPollEvScores:main"
+
+[tool.setuptools]
+packages = ["cornellGrading"]
+script-files = [
+    "scripts/canvastex.py",
+    "scripts/matlabgrader.py",
+    "scripts/setupSelfGrading.py",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "cornellGrading.__version__" }
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.

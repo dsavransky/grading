@@ -430,9 +430,9 @@ class cornellGrading:
 
         assert isinstance(submission_types, list), "submission_types must be a list."
         if allowed_extensions:
-            assert isinstance(
-                allowed_extensions, list
-            ), "allowed_extensions must be a list."
+            assert isinstance(allowed_extensions, list), (
+                "allowed_extensions must be a list."
+            )
 
         # create payload
         assignment = {
@@ -813,9 +813,9 @@ class cornellGrading:
 
         # check that this one doesn't already exist
         res = self.qualtrics.getMailingLists()
-        assert self.coursename not in [
-            el["name"] for el in res
-        ], "Mailing list already exists for this course."
+        assert self.coursename not in [el["name"] for el in res], (
+            "Mailing list already exists for this course."
+        )
 
         names = np.array([n.split(", ") for n in self.names])
         emails = np.array([nid + "@cornell.edu" for nid in self.netids])
@@ -1886,7 +1886,6 @@ class cornellGrading:
         # upload and link to files
         body = prefix
         for fname in files:
-
             res = upfolder.upload(os.path.join(path, fname))
             assert res[0], f"File {fname} upload failed."
             print(f"Uploaded {fname}.")
@@ -1984,9 +1983,9 @@ class cornellGrading:
             item["content_id"] = str(obj.id)
 
         if position is not None:
-            assert isinstance(
-                position, (str, int, float)
-            ), "position input may only be a str or an int"
+            assert isinstance(position, (str, int, float)), (
+                "position input may only be a str or an int"
+            )
             if isinstance(position, str):
                 assert position.lower() in [
                     "top",
@@ -2590,9 +2589,9 @@ class cornellGrading:
 
         """
 
-        assert isinstance(
-            quiz, (canvasapi.new_quiz.NewQuiz, canvasapi.quiz.Quiz)
-        ), "quiz input must be a Quiz or New Quiz object."
+        assert isinstance(quiz, (canvasapi.new_quiz.NewQuiz, canvasapi.quiz.Quiz)), (
+            "quiz input must be a Quiz or New Quiz object."
+        )
 
         # identify response columns:
         optcols = []
@@ -2602,9 +2601,9 @@ class cornellGrading:
 
         # check for any figures and make sure we have enough information to upload them
         if np.any(~allqs["Figure"].isna()):
-            assert (
-                imagePath is not None
-            ), "imagePath must be set if questions include figures."
+            assert imagePath is not None, (
+                "imagePath must be set if questions include figures."
+            )
             try:
                 figFolder = self.getFolder(imageFolder)
             except AssertionError:
@@ -2875,8 +2874,8 @@ class cornellGrading:
                 print("Over maximum late deadline:")
                 for j, row in data.loc[bad].iterrows():
                     print(
-                        f'{row["First Name"]} {row["Last Name"]} '
-                        f'({row["NetID"]}): {row["Lateness"]}'
+                        f"{row['First Name']} {row['Last Name']} "
+                        f"({row['NetID']}): {row['Lateness']}"
                     )
 
         if extensions is not None:

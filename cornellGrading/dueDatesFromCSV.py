@@ -4,11 +4,19 @@ import argparse
 import csv
 
 from bullet import Bullet
+from canvasapi.exceptions import BadRequest
 
 import cornellGrading
 
 
 def getArgs():
+    """Parse command-line arguments for the due-date setup script
+
+    Returns:
+        argparse.Namespace:
+            Parsed arguments: courseNum, assignmentNum, csvFileName, force.
+
+    """
     parser = argparse.ArgumentParser(
         description="Set up complex due dates based on CSV file"
     )
@@ -97,6 +105,17 @@ def getAssignment(c, args):
 
 
 def main():
+    """Set per-section due/availability date overrides on a Canvas assignment
+
+    Reads a CSV file with columns ``section``, ``due_date``, ``due_time`` and,
+    optionally, ``from_date``/``from_time`` and ``until_date``/``until_time``.
+    Creates one assignment override per row. With ``--force``, deletes existing
+    overrides first.
+
+    Returns:
+        None
+
+    """
 
     c = cornellGrading.cornellGrading()
     args = getArgs()
@@ -153,9 +172,11 @@ def main():
 
             try:
                 asgn.create_override(assignment_override=overridedef)
-            except:
+            except BadRequest as e:
                 print(
-                    "Request failed: This usually means that the section already has a due date. Consider using the --force flag."
+                    f"Request failed for section {row['section']}: {e}\n"
+                    "This usually means that the section already has a due date. "
+                    "Consider using the --force flag."
                 )
 
 

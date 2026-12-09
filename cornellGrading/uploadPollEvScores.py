@@ -9,6 +9,17 @@ import pandas
 
 
 def main():
+    """Upload a day's PollEverywhere scores to Canvas
+
+    Reads course settings (``basepath``, ``coursenum``) from a TOML input file,
+    loads exam accommodations from ``Accommodation_Request.xlsx`` to find exempt
+    NetIDs, locates the poll CSV for the given date in ``<basepath>/Polls``, and
+    imports it via :py:meth:`cornellGrading.cornellGrading.importPollEvScores`.
+
+    Returns:
+        None
+
+    """
     parser = argparse.ArgumentParser(description=("Upload PollEv scores to Canvas."))
 
     parser.add_argument(

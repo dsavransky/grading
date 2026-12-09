@@ -1,4 +1,4 @@
-import csv
+import csv  # noqa: F401
 
 from sys import platform
 
@@ -74,20 +74,20 @@ def chooseAssignment(c):
 
 
 def getAssignment(c, courseNum=None, assignmentNum=None):
-    """Locate assignment by course number and assignmner number
-    or by finding using a menu.
+    """Locate assignment by course and assignment number, or via a menu
 
-        Args:
-            c (cornellGrading)
-                Instance of cornellGrading
-            courseNum (int):
-                Number of course the assignment is in. Defaults to None.
-            assignmentNum (int)
-                Number of the assignment. Defaults to None.
+    Args:
+        c (cornellGrading):
+            Instance of cornellGrading
+        courseNum (int):
+            Number of course the assignment is in. Defaults to None (choose
+            from menu).
+        assignmentNum (int):
+            Number of the assignment. Defaults to None (choose from menu).
 
-        Returns:
-            canvasapi.assignment.Assignment:
-                The Assignment object
+    Returns:
+        canvasapi.assignment.Assignment:
+            The Assignment object
 
     """
     if not courseNum:

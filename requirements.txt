@@ -6,3 +6,4 @@ canvasapi
 requests
 pdf2image
 Pillow
+boxsdk[jwt]>=10

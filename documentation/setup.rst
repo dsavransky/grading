@@ -162,3 +162,73 @@ On all other systems (macOS, Linux), this file needs to be in the ``.config`` di
 
     Your credentials file can be updated at any time, either to change the API tokens or to add new ones.  Just make sure that you are editing the file in the correct location for your system. 
 
+
+
+Box OAuth 2.0 Configuration
+-----------------------------
+
+The :py:class:`cornellGrading.box.Box` class accesses Box as you, using a Box Platform application with User Authentication (OAuth 2.0). It can access your own files and folders and anything shared with your Box account. Unlike server (JWT) apps, OAuth 2.0 apps do not require authorization by a Box enterprise administrator. The required Box SDK is installed automatically along with cornellGrading.
+
+Creating the OAuth 2.0 App
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+#. Go to the Cornell Box Developer Console at https://cornell.app.box.com/developers/console and log in with your Cornell credentials if prompted.
+#. Click **Create Platform App** (or **Create New App**).
+#. Select **Custom App**.
+#. Fill in an app name (for example, ``cornellGrading``) and, if asked, a short description and purpose.
+#. Under authentication method, select **User Authentication (OAuth 2.0)**, then click **Create App**.
+#. Open the new app's **Configuration** tab and make the following settings:
+
+   * **OAuth 2.0 Credentials**: copy the **Client ID**. Click **Fetch Client Secret** (or similar; you may need to verify your identity) and copy the **Client Secret**.
+   * **OAuth 2.0 Redirect URI**: enter ``http://localhost:8080`` and click **Add**. Nothing needs to be running at this address; after you approve access in your browser, you will copy the authorization code from the address of the page Box redirects you to.
+   * **Application Scopes**: check **Read all files and folders stored in Box**. Also check **Write all files and folders stored in Box** if you will use cornellGrading to upload or modify content.
+   * Leave all other settings at their defaults.
+
+#. Click **Save**.
+
+.. note::
+
+    The **Developer Token** button on the same Configuration tab generates a temporary token valid for 60 minutes.  This is useful for quick testing, but is not used by cornellGrading.
+
+Creating the Configuration File
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Using a plain text editor, create a file called ``config.json`` with the following contents, substituting your app's Client ID and Client Secret:
+
+.. code-block:: json
+
+    {
+        "client_id": "YOUR_CLIENT_ID",
+        "client_secret": "YOUR_CLIENT_SECRET",
+        "redirect_uri": "http://localhost:8080"
+    }
+
+The ``redirect_uri`` value must exactly match the redirect URI entered in the app configuration.
+
+On Windows systems, this file needs to be copied into ``%APPDATA%`` directory.  Hit Win+R, type ``%appdata%``, and hit Enter.  In the explorer window that pops up, create a new directory called ``box``.  Copy or move your ``config.json`` file to this directory.
+
+On all other systems (macOS, Linux), this file needs to be in the ``.config`` directory under your home directory. In a terminal, from the directory containing your ``config.json`` file, run:
+
+.. code-block:: bash
+
+    mkdir -p ~/.config/box
+    cp config.json ~/.config/box/
+
+First Use
+^^^^^^^^^^^
+
+The first time you create a :py:class:`cornellGrading.box.Box` object, it will print a Box authorization URL and attempt to open it in your default web browser (pass ``open_browser=False`` to only print it). In the browser, log in with your Cornell credentials and click **Grant access to Box**. Box then redirects your browser to ``http://localhost:8080``, where cornellGrading temporarily listens to capture the authorization automatically; the browser will display "Box authorization received" and you may close the window.  By default, cornellGrading waits up to 5 minutes for you to complete this step (this can be changed with the ``timeout`` argument).
+
+.. note::
+
+    If port 8080 is already in use on your machine, choose a different port (e.g., ``http://localhost:8081``), and update the redirect URI both in your app's configuration in the Box Developer Console and in your ``config.json``.
+
+If your redirect URI is not on ``localhost``, cornellGrading will instead prompt you to paste in the full address of the page your browser was redirected to.  Box authorization codes expire 30 seconds after they are issued, so this must be done promptly.
+
+You can re-run the authorization at any time by calling :py:meth:`cornellGrading.box.Box.authorize`.
+
+cornellGrading saves the resulting access and refresh tokens to a ``tokens.json`` file in the same directory as ``config.json``, and refreshes them automatically on subsequent uses.  You will only need to repeat the browser authorization step if cornellGrading has not been used with Box for more than 60 days (the lifetime of a Box refresh token), or if the tokens file is deleted.
+
+.. note::
+
+    Both ``config.json`` and ``tokens.json`` grant access to your Box account.  Keep them private, and do not commit them to any repository or share them with anyone.

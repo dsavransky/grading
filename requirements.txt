@@ -6,3 +6,4 @@ canvasapi
 requests
 pdf2image
 Pillow
+boxsdk>=10

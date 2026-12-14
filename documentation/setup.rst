@@ -160,8 +160,7 @@ On all other systems (macOS, Linux), this file needs to be in the ``.config`` di
 
 .. note::
 
-    Your credentials file can be updated at any time, either to change the API tokens or to add new ones.  Just make sure that you are editing the file in the correct location for your system. 
-
+    Your credentials file can be updated at any time, either to change the API tokens or to add new ones.  Just make sure that you are editing the file in the correct location for your system. Your credentials given full access to the mailing lists you administer.  Keep them private, and do not commit them to any repository or share them with anyone.
 
 
 Box OAuth 2.0 Configuration
@@ -173,18 +172,17 @@ Creating the OAuth 2.0 App
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 #. Go to the Cornell Box Developer Console at https://cornell.app.box.com/developers/console and log in with your Cornell credentials if prompted.
-#. Click **Create Platform App** (or **Create New App**).
-#. Select **Custom App**.
-#. Fill in an app name (for example, ``cornellGrading``) and, if asked, a short description and purpose.
-#. Under authentication method, select **User Authentication (OAuth 2.0)**, then click **Create App**.
-#. Open the new app's **Configuration** tab and make the following settings:
-
-   * **OAuth 2.0 Credentials**: copy the **Client ID**. Click **Fetch Client Secret** (or similar; you may need to verify your identity) and copy the **Client Secret**.
-   * **OAuth 2.0 Redirect URI**: enter ``http://localhost:8080`` and click **Add**. Nothing needs to be running at this address; after you approve access in your browser, you will copy the authorization code from the address of the page Box redirects you to.
-   * **Application Scopes**: check **Read all files and folders stored in Box**. Also check **Write all files and folders stored in Box** if you will use cornellGrading to upload or modify content.
-   * Leave all other settings at their defaults.
-
-#. Click **Save**.
+#. Click the **New App +** button (top right).
+#. Fill in an app name (for example, ``cornellGrading``)
+#. Under App Type, select **User**
+#. Click **Create**
+#. The new app's Configuration page should appear (if it doesn't, click the three dot icon on the app in the Platform Apps listing and select **Configure App**)
+#. In the Redirect URI box, you should see ``https://app.box.com``.  Click in the box and enter ``http://localhost:8080``. You should now have two entries in that box. 
+#. Expand **Content Actions** and make sure that "Write all files and folders stored in Box" is checked.
+#. Expand **Administrative Actions** and ensure that **none** of the checkboxes are checked. 
+#. Expand **Developer Actions** and ensure that **none** of the checkboxes are checked. 
+#. Click **Save** (at the top of the page)
+#. In the **App Details** dialog on the right-hand side of the screen (if it is not open, click the icon to the left of the **Save** button) you will find the Client ID and Client Secret needed in the next step.
 
 .. note::
 

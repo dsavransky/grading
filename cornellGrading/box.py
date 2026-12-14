@@ -8,16 +8,22 @@ configuration, so the interactive browser authorization is only needed on first 
 import json
 import os
 import secrets
+import tempfile
 import webbrowser
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Union
 from urllib.parse import parse_qs, urlparse
 
 from box_sdk_gen import BoxAPIError, BoxClient, BoxOAuth, OAuthConfig
 from box_sdk_gen.box.oauth import GetAuthorizeUrlOptions
 from box_sdk_gen.box.token_storage import TokenStorage
-from box_sdk_gen.schemas import AccessToken, UserFull
+from box_sdk_gen.managers.search import (
+    SearchForContentContentTypes,
+    SearchForContentType,
+)
+from box_sdk_gen.schemas import AccessToken, Item, UserFull
 
 
 class JSONTokenStorage(TokenStorage):
@@ -233,3 +239,158 @@ class Box:
 
         self.auth.get_tokens_authorization_code_grant(params["code"])
         print("Box authorization successful.")
+
+    def get_folder_id(self, path: str, parent_id: Optional[str] = None) -> str:
+        """Find the id of a Box folder from its name or a path of folder names.
+
+        Args:
+            path (str):
+                Folder name, or several folder names joined by ``/`` (e.g.,
+                ``"PhD/Round 1/Completed Spreadsheets"``). Names must match exactly.
+            parent_id (str, optional):
+                Id of the folder that ``path`` starts in. If None (default), the
+                first folder in ``path`` is found by searching all of the content
+                the user can access, and must have a unique name.
+
+        Returns:
+            str:
+                Id of the last folder in ``path``.
+
+        Raises:
+            FileNotFoundError:
+                If any folder in ``path`` cannot be found.
+            ValueError:
+                If ``parent_id`` is None and more than one folder matches the first
+                name in ``path``.
+
+        Example:
+            >>> box = Box()
+            >>> top = box.get_folder_id("Admissions 2026")
+            >>> sub = box.get_folder_id("PhD/Round 1", parent_id=top)
+        """
+
+        names = [name for name in path.split("/") if name]
+        assert names, "Folder path must contain at least one folder name."
+
+        if parent_id is None:
+            first = names.pop(0)
+            matches = []
+            offset = 0
+            while True:
+                res = self.client.search.search_for_content(
+                    query=f'"{first}"',
+                    type=SearchForContentType.FOLDER,
+                    content_types=[SearchForContentContentTypes.NAME],
+                    fields=["id", "type", "name", "path_collection"],
+                    limit=200,
+                    offset=offset,
+                )
+                entries = res.entries or []
+                matches += [e for e in entries if e.name == first]
+                offset += len(entries)
+                if not entries or offset >= (res.total_count or 0):
+                    break
+
+            if not matches:
+                raise FileNotFoundError(f"Could not find Box folder '{first}'.")
+            if len(matches) > 1:
+                locations = [
+                    "/".join([p.name for p in m.path_collection.entries] + [m.name])
+                    if m.path_collection
+                    else m.name
+                    for m in matches
+                ]
+                raise ValueError(
+                    f"Found {len(matches)} Box folders named '{first}': "
+                    + "; ".join(locations)
+                )
+            parent_id = matches[0].id
+
+        for name in names:
+            subfolders = [
+                item
+                for item in self.list_folder(parent_id)
+                if item.type == "folder" and item.name == name
+            ]
+            if not subfolders:
+                raise FileNotFoundError(
+                    f"Could not find folder '{name}' (in path '{path}') on Box."
+                )
+            parent_id = subfolders[0].id
+
+        return parent_id
+
+    def list_folder(self, folder_id: str) -> List[Item]:
+        """List everything in a Box folder (files, folders, and web links).
+
+        Args:
+            folder_id (str):
+                Id of the folder to list. The id of the user's root folder is "0".
+
+        Returns:
+            list(box_sdk_gen.schemas.Item):
+                The items in the folder. Each has ``id``, ``type``, ``name`` and
+                ``size`` attributes, and files and folders also have
+                ``modified_at`` and ``content_modified_at`` (datetimes).
+        """
+
+        items: List[Item] = []
+        marker = None
+        while True:
+            res = self.client.folders.get_folder_items(
+                folder_id,
+                fields=[
+                    "id",
+                    "type",
+                    "name",
+                    "size",
+                    "modified_at",
+                    "content_modified_at",
+                ],
+                usemarker=True,
+                marker=marker,
+                limit=1000,
+            )
+            items += res.entries or []
+            marker = res.next_marker
+            if not marker:
+                break
+
+        return items
+
+    def download_file(
+        self,
+        file_id: str,
+        local_path: Union[str, Path],
+        mtime: Optional[datetime] = None,
+    ) -> None:
+        """Download a Box file, overwriting any existing local file.
+
+        The download is written to a temporary file in the same directory, which
+        then replaces ``local_path``. An interrupted download does not leave a
+        partial file behind.
+
+        Args:
+            file_id (str):
+                Id of the Box file to download.
+            local_path (str or pathlib.Path):
+                Where to save the file. Its directory must already exist.
+            mtime (datetime.datetime, optional):
+                If set, the downloaded file's access and modification times are set
+                to this (e.g., the Box file's ``content_modified_at``). Defaults to
+                None (times are left as when the download finished).
+        """
+
+        local_path = Path(local_path)
+        fd, tmpname = tempfile.mkstemp(dir=local_path.parent, suffix=".part")
+        try:
+            with os.fdopen(fd, "wb") as f:
+                self.client.downloads.download_file_to_output_stream(file_id, f)
+            os.chmod(tmpname, 0o644)
+            os.replace(tmpname, local_path)
+        except BaseException:
+            Path(tmpname).unlink(missing_ok=True)
+            raise
+
+        if mtime is not None:
+            os.utime(local_path, (mtime.timestamp(), mtime.timestamp()))
